@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vyomyan Aeronautics Pvt Ltd — UAV Propulsion Dashboard</title>
+  <style>
+    :root {
+      --bg: #050b18;
+      --panel: #0c1528;
+      --panel-2: #14223d;
+      --text: #f4f8ff;
+      --muted: #93a7c4;
+      --line: #203254;
+      --cyan: #18b6ff;
+      --teal: #00e5c3;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Inter", "Segoe UI", system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 14px; line-height: 1.45; }
+    .wrap { max-width: 1280px; margin: 0 auto; }
+
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+      background: linear-gradient(135deg, #091326 0%, #0d1d38 65%, #092633 100%);
+      border: 1px solid var(--line); border-radius: 16px; padding: 14px 18px; margin-bottom: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .title-group h1 { font-size: 1.15rem; font-weight: 700; }
+    .tagline {
+      display: block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--teal); margin-top: 2px;
+    }
+    .title-group p { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+    .btn {
+      background: var(--panel-2); color: var(--teal); border: 1px solid var(--teal);
+      padding: 8px 13px; border-radius: 10px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+
+    .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (min-width: 720px) { .kpis { grid-template-columns: repeat(5, 1fr); } }
+    .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+    .kpi .lbl { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .kpi .val { font-size: 1.28rem; font-weight: 700; margin: 3px 0; color: var(--cyan); }
+    .kpi .val.teal { color: var(--teal); }
+    .kpi .val.amber { color: var(--amber); }
+    .kpi .sub { font-size: 0.74rem; color: var(--muted); }
+
+    .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 960px) { .grid { grid-template-columns: 350px 1fr; align-items: start; } }
+
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .card h2 { font-size: 0.95rem; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .badge {
+      font-size: 0.7rem; padding: 3px 8px; border-radius: 999px;
+      background: rgba(0, 229, 195, 0.12); color: var(--teal); border: 1px solid rgba(0, 229, 195, 0.3);
+    }
+
+    .ctrl { margin-bottom: 12px; }
+    .ctrl label { display: flex; justify-content: space-between; font-size: 0.8rem; color: #cbd5e1; margin-bottom: 4px; }
+    .ctrl span.v { color: var(--teal); font-weight: 700; }
+    select, input[type="number"] {
+      width: 100%; background: var(--panel-2); color: var(--text); border: 1px solid #2b426b;
+      border-radius: 9px; padding: 9px 10px; font-size: 0.85rem;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--teal); height: 22px; }
+    .presets { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+    .preset-btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid #2c436b;
+      padding: 8px; border-radius: 9px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    }
+    .preset-btn:hover { border-color: var(--teal); color: var(--teal); }
+
+    .bar-item { margin-bottom: 10px; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 4px; }
+    .bar-track { height: 11px; background: var(--panel-2); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--cyan), var(--teal)); }
+    .bar-fill.pwr { background: linear-gradient(90deg, var(--amber), var(--rose)); }
+
+    .tbl-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td { padding: 8px 9px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+    th { background: var(--panel-2); color: #e2e8f0; font-size: 0.72rem; text-transform: uppercase; }
+    .note { margin-top: 10px; font-size: 0.74rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <svg width="52" height="52" viewBox="0 0 64 64" fill="none" aria-label="Vyomyan Aeronautics Logo">
+          <defs>
+            <linearGradient id="vGrad" x1="6" y1="8" x2="58" y2="56" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#00e5c3"/>
+              <stop offset="100%" stop-color="#18b6ff"/>
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="14" fill="#060e1f"/>
+          <path d="M10 15L22 47L32 23" stroke="url(#vGrad)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M26 15L37 33L48 15M37 33V50" stroke="url(#vGrad)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="title-group">
+          <h1>VYOMYAN AERONAUTICS PVT LTD <span class="tagline">Flight, Reimagined</span></h1>
+          <p>5 kgf – 180+ kgf AUW • 180.0 kgf Baseline: 30.0 kg Payload | 33.6 kg 2P2S (24S 100Ah, 86.4 V, 6,912 Wh @ 80% DoD) | 116.4 kg Rem</p>
+        </div>
+      </div>
+      <button class="btn" id="resetBtn">Reset 180 kgf</button>
+    </header>
+
+    <section class="kpis">
+      <div class="kpi">
+        <div class="lbl">Endurance</div>
+        <div class="val teal" id="kpiEnd">-- min</div>
+        <div class="sub" id="kpiEndSub">Static hover</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">Range</div>
+        <div class="val" id="kpiRng">-- km</div>
+        <div class="sub" id="kpiRngSub">At cruise speed</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">Hover Throttle</div>
+        <div class="val amber" id="kpiThr">-- %</div>
+        <div class="sub" id="kpiPwr">-- kW total</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">Pack Current</div>
+        <div class="val" id="kpiCur">-- A</div>
+        <div class="sub" id="kpiCurSub">@ 86.4 V nom</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">Remaining Mass</div>
+        <div class="val" id="kpiRem">-- kg</div>
+        <div class="sub" id="kpiRemSub">After payload &amp; batt</div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <aside class="card">
+        <h2>Model Inputs <span class="badge">7 Inputs + Speed</span></h2>
+
+        <div class="ctrl">
+          <label>7. Configuration <span class="v" id="lblCfg">Octa</span></label>
+          <select id="cfgMode">
+            <option value="hexa">Hexa (6x)</option>
+            <option value="octa" selected>Octa (8x)</option>
+            <option value="coax_quad">Coaxial Quadcoptor (4p / 8m)</option>
+            <option value="coax_hexa">Coaxial hexacoptor (6p / 12m)</option>
+          </select>
+        </div>
+
+        <div class="ctrl">
+          <label>4. Motor &amp; Prop <span class="v" id="lblMot">U15L KV43</span></label>
+          <select id="motorSet">
+            <option value="h1536">HAEMNG 1536 (40x13.1", 1.854 kg)</option>
+            <option value="u15l" selected>T-MOTOR U15L KV43 (47*18", 3.600 kg)</option>
+          </select>
+        </div>
+
+        <div class="ctrl">
+          <label>3. AUW (Weight) <span class="v" id="lblAuw">180.0 kgf</span></label>
+          <input type="range" id="auwSlider" min="5" max="200" step="0.5" value="180" />
+        </div>
+
+        <div class="ctrl">
+          <label>Payload Mass <span class="v" id="lblPay">30.0 kg</span></label>
+          <input type="range" id="paySlider" min="0" max="80" step="0.5" value="30" />
+        </div>
+
+        <div class="ctrl">
+          <label>6. Usable Battery (Wh) <span class="v" id="lblWh">6,912 Wh</span></label>
+          <input type="number" id="battWh" value="6912" min="100" max="50000" step="10" />
+        </div>
+
+        <div class="ctrl">
+          <label>Battery Mass &amp; Volts <span class="v" id="lblBatt">33.6 kg @ 86.4 V</span></label>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <input type="number" id="battKg" value="33.6" step="0.1" />
+            <input type="number" id="battV" value="86.4" step="0.1" />
+          </div>
+        </div>
+
+        <div class="ctrl">
+          <label>1–2 &amp; 5. Env/Prop/ESC <span class="v" id="lblEnv">1.00</span></label>
+          <input type="range" id="envSlider" min="0.75" max="1.15" step="0.01" value="1.00" />
+        </div>
+
+        <div class="ctrl">
+          <label>Cruise Speed <span class="v" id="lblSpd">50 km/h</span></label>
+          <input type="range" id="spdSlider" min="0" max="120" step="1" value="50" />
+        </div>
+
+        <div class="presets">
+          <button class="preset-btn" onclick="setPreset('hexa','h1536',180)">Hexa 1536 (180k)</button>
+          <button class="preset-btn" onclick="setPreset('octa','h1536',180)">Octa 1536 (180k)</button>
+          <button class="preset-btn" onclick="setPreset('hexa','u15l',180)">Hexa U15L (180k)</button>
+          <button class="preset-btn" onclick="setPreset('octa','u15l',180)">Octa U15L (180k)</button>
+        </div>
+
+        <p class="note">Static bench interpolation model (no Kalman filter). Bench tables start at 30% throttle (~7.22 kgf H1536; ~9.56 kgf U15L KV43).</p>
+      </aside>
+
+      <div>
+        <section class="card">
+          <h2>Live Comparison <span class="badge" id="badgeAuw">180.0 kgf</span></h2>
+          <h3 style="font-size:0.84rem; color:#cbd5e1; margin-bottom:8px;">Static Hover Endurance (min)</h3>
+          <div id="endBars"></div>
+          <h3 style="font-size:0.84rem; color:#cbd5e1; margin:14px 0 8px;">Total Hover Power (kW)</h3>
+          <div id="pwrBars"></div>
+        </section>
+
+        <section class="card">
+          <h2>180.0 kgf Heavy-Lift Reference Table</h2>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Config &amp; Motor</th>
+                  <th>Thrust / Unit</th>
+                  <th>Thr</th>
+                  <th>RPM</th>
+                  <th>Power</th>
+                  <th>Current</th>
+                  <th>Motors</th>
+                  <th>Hover</th>
+                </tr>
+              </thead>
+              <tbody id="refBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const curves = {
+      h1536: {
+        kgf: [7.22, 9.28, 10.97, 14.08, 16.28, 18.90, 21.08, 23.32, 26.18, 28.72, 32.50, 38.22, 43.60],
+        thr: [30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 90, 100],
+        pwr: [711.85, 1000.56, 1350.21, 1828.07, 2312.24, 2851.61, 3326.64, 3970.74, 4622.93, 5314.90, 6392.00, 8275.42, 10227.42]
+      },
+      u15l: {
+        kgf: [9.563, 11.668, 14.955, 20.009, 24.767, 28.438, 31.314, 36.747, 38.966, 48.025, 50.683, 53.225, 56.197, 60.146, 63.383],
+        thr: [30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100],
+        pwr: [929, 1192, 1646, 2434, 3279, 3984, 4572, 5769, 6359, 8580, 9286, 9976, 10788, 12036, 13109]
+      }
+    };
+
+    const refData = [
+      ['Hexa (6x) · HAEMNG 1536', '30.00 kgf/m', '76.7%', '3377', '34.08 kW', '394.4 A', '11.12 kg', '12.2 min (12.17)'],
+      ['Octa (8x) · HAEMNG 1536', '22.50 kgf/m', '63.2%', '2944', '29.88 kW', '345.8 A', '14.83 kg', '13.9 min (13.88)'],
+      ['Hexa (6x) · U15L KV43', '30.00 kgf/m', '57.7%', '2258', '25.82 kW', '298.8 A', '21.60 kg', '16.1 min (16.06)'],
+      ['Octa (8x) · U15L KV43', '22.50 kgf/m', '47.6%', '1919', '23.01 kW', '266.3 A', '28.80 kg', '18.0 min (18.02)'],
+      ['Coaxial Quad (4p/8m)', '45.00 kgf/p', '75.3%', '3329/3178', '41.90 kW', '485.0 A', 'Coax', '9.9 min'],
+      ['Coaxial Hexa (6p/12m)', '30.00 kgf/p', '56.0%', '2672/2555', '33.04 kW', '382.4 A', 'Coax', '12.6 min (12.55)']
+    ];
+
+    function interp(xArr, yArr, x) {
+      if (x <= xArr[0]) return yArr[0];
+      if (x >= xArr[xArr.length - 1]) return yArr[yArr.length - 1];
+      for (let i = 0; i < xArr.length - 1; i++) {
+        if (x >= xArr[i] && x <= xArr[i + 1]) {
+          return yArr[i] + ((x - xArr[i]) / (xArr[i + 1] - xArr[i])) * (yArr[i + 1] - yArr[i]);
+        }
+      }
+      return yArr[yArr.length - 1];
+    }
+
+    function calc(cfg, mot, auw, wh, v, env) {
+      if (cfg === 'coax_quad') {
+        const pKw = 41.90 * Math.pow(auw / 180, 1.35) * env;
+        return { name: 'Coaxial Quad (4p)', pKw, thr: Math.min(100, 75.3 * Math.pow(auw / 180, 0.72)), end: (wh / (pKw * 1000)) * 60 };
+      }
+      if (cfg === 'coax_hexa') {
+        const pKw = 33.04 * Math.pow(auw / 180, 1.35) * env;
+        return { name: 'Coaxial Hexa (6p)', pKw, thr: Math.min(100, 56.0 * Math.pow(auw / 180, 0.72)), end: (wh / (pKw * 1000)) * 60 };
+      }
+      const n = cfg === 'hexa' ? 6 : 8;
+      const c = curves[mot];
+      const t = auw / n;
+      const thr = interp(c.kgf, c.thr, t);
+      const pKw = ((interp(c.kgf, c.pwr, t) * n) / 1000) * env;
+      return { name: `${cfg === 'hexa' ? 'Hexa' : 'Octa'} · ${mot === 'u15l' ? 'U15L' : '1536'}`, pKw, thr, end: (wh / (pKw * 1000)) * 60 };
+    }
+
+    function update() {
+      const cfg = document.getElementById('cfgMode').value;
+      const mot = document.getElementById('motorSet').value;
+      const auw = parseFloat(document.getElementById('auwSlider').value);
+      const pay = parseFloat(document.getElementById('paySlider').value);
+      const wh = parseFloat(document.getElementById('battWh').value) || 6912;
+      const bKg = parseFloat(document.getElementById('battKg').value) || 33.6;
+      const bV = parseFloat(document.getElementById('battV').value) || 86.4;
+      const env = parseFloat(document.getElementById('envSlider').value);
+      const spd = parseFloat(document.getElementById('spdSlider').value);
+
+      document.getElementById('lblCfg').textContent = cfg === 'hexa' ? 'Hexa' : cfg === 'octa' ? 'Octa' : cfg === 'coax_quad' ? 'Coax Quad' : 'Coax Hexa';
+      document.getElementById('lblMot').textContent = mot === 'u15l' ? 'U15L KV43' : 'H1536';
+      document.getElementById('lblAuw').textContent = `${auw.toFixed(1)} kgf`;
+      document.getElementById('lblPay').textContent = `${pay.toFixed(1)} kg`;
+      document.getElementById('lblWh').textContent = `${wh.toLocaleString()} Wh`;
+      document.getElementById('lblBatt').textContent = `${bKg.toFixed(1)} kg @ ${bV.toFixed(1)} V`;
+      document.getElementById('lblEnv').textContent = env.toFixed(2);
+      document.getElementById('lblSpd').textContent = `${spd.toFixed(0)} km/h`;
+      document.getElementById('badgeAuw').textContent = `${auw.toFixed(1)} kgf`;
+
+      const cur = calc(cfg, mot, auw, wh, bV, env);
+      document.getElementById('kpiEnd').textContent = `${cur.end.toFixed(1)} min`;
+      document.getElementById('kpiEndSub').textContent = `${cur.end.toFixed(2)} min (${cur.name})`;
+      document.getElementById('kpiRng').textContent = `${(spd * (cur.end / 60)).toFixed(1)} km`;
+      document.getElementById('kpiRngSub').textContent = `@ ${spd} km/h cruise`;
+      document.getElementById('kpiThr').textContent = `${cur.thr.toFixed(1)} %`;
+      document.getElementById('kpiPwr').textContent = `${cur.pKw.toFixed(2)} kW total`;
+      document.getElementById('kpiCur').textContent = `${((cur.pKw * 1000) / bV).toFixed(1)} A`;
+      document.getElementById('kpiCurSub').textContent = `@ ${bV.toFixed(1)} V nom`;
+      document.getElementById('kpiRem').textContent = `${(auw - pay - bKg).toFixed(1)} kg`;
+      document.getElementById('kpiRemSub').textContent = `After ${pay.toFixed(1)}p + ${bKg.toFixed(1)}b kg`;
+
+      const list = [
+        calc('hexa', 'h1536', auw, wh, bV, env),
+        calc('octa', 'h1536', auw, wh, bV, env),
+        calc('hexa', 'u15l', auw, wh, bV, env),
+        calc('octa', 'u15l', auw, wh, bV, env),
+        calc('coax_quad', 'h1536', auw, wh, bV, env),
+        calc('coax_hexa', 'h1536', auw, wh, bV, env)
+      ];
+      const maxE = Math.max(...list.map(x => x.end), 15);
+      const maxP = Math.max(...list.map(x => x.pKw), 50);
+
+      document.getElementById('endBars').innerHTML = list.map(x => `
+        <div class="bar-item">
+          <div class="bar-head"><span>${x.name}</span><strong>${x.end.toFixed(1)} min</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (x.end / maxE) * 100).toFixed(1)}%"></div></div>
+        </div>
+      `).join('');
+
+      document.getElementById('pwrBars').innerHTML = list.map(x => `
+        <div class="bar-item">
+          <div class="bar-head"><span>${x.name}</span><strong>${x.pKw.toFixed(2)} kW</strong></div>
+          <div class="bar-track"><div class="bar-fill pwr" style="width:${Math.min(100, (x.pKw / maxP) * 100).toFixed(1)}%"></div></div>
+        </div>
+      `).join('');
+
+      document.getElementById('refBody').innerHTML = refData.map(r => `
+        <tr>${r.map((c, idx) => `<td>${idx === 0 || idx === 7 ? `<strong>${c}</strong>` : c}</td>`).join('')}</tr>
+      `).join('');
+    }
+
+    function setPreset(cfg, mot, auw) {
+      document.getElementById('cfgMode').value = cfg;
+      document.getElementById('motorSet').value = mot;
+      document.getElementById('auwSlider').value = auw;
+      update();
+    }
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      document.getElementById('cfgMode').value = 'octa';
+      document.getElementById('motorSet').value = 'u15l';
+      document.getElementById('auwSlider').value = 180;
+      document.getElementById('paySlider').value = 30;
+      document.getElementById('battWh').value = 6912;
+      document.getElementById('battKg').value = 33.6;
+      document.getElementById('battV').value = 86.4;
+      document.getElementById('envSlider').value = 1.0;
+      document.getElementById('spdSlider').value = 50;
+      update();
+    });
+
+    ['cfgMode','motorSet','auwSlider','paySlider','battWh','battKg','battV','envSlider','spdSlider']
+      .forEach(id => document.getElementById(id).addEventListener('input', update));
+
+    update();
+  </script>
+</body>
+</html>
